@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Brankas Guru</title>
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        * { -webkit-tap-highlight-color: transparent; }
+        .loading-shimmer {
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-200 font-sans min-h-screen antialiased select-none">
+
+    <div id="toast-container" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ================= SCREEN: LOGIN (FIXED WIDTH) ================= -->
+    <div id="screen-login" class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+        <!-- Dekorasi Background -->
+        <div class="absolute top-[-10%] left-[-10%] w-64 h-64 bg-emerald-600/20 rounded-full blur-[80px]"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-64 h-64 bg-blue-600/20 rounded-full blur-[80px]"></div>
+
+        <!-- max-w-md ditambahkan kembali agar tidak melebar di layar PC -->
+        <div class="bg-slate-800/80 backdrop-blur-xl p-8 rounded-3xl shadow-[0_0_40px_rgba(0,0,0,0.5)] border border-slate-700 w-full max-w-md flex flex-col items-center relative z-10">
+            <div class="bg-gradient-to-br from-emerald-400 to-teal-600 p-4 rounded-2xl mb-6 shadow-lg shadow-emerald-900/50">
+                <i data-lucide="shield-check" class="w-12 h-12 text-slate-900"></i>
+            </div>
+            <h1 class="text-2xl font-black mb-1 tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">BRANKAS GURU</h1>
+            <p class="text-slate-400 text-sm mb-8 font-medium text-center">Sistem Informasi Terpusat</p>
+
+            <div class="w-full relative group">
+                <i data-lucide="lock" class="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-500 group-focus-within:text-emerald-400 transition-colors"></i>
+                <input type="password" id="input-password" placeholder="Masukkan PIN" 
+                    class="w-full bg-slate-900/50 border border-slate-600 rounded-xl py-3.5 pl-12 pr-4 text-white focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 transition-all text-center tracking-[0.5em] text-xl font-bold placeholder:text-sm placeholder:tracking-normal placeholder:font-normal">
+            </div>
+            <p id="login-error" class="text-rose-400 text-sm mt-3 hidden font-medium flex items-center gap-1"><i data-lucide="alert-circle" class="w-4 h-4"></i> PIN tidak valid!</p>
+
+            <button onclick="handleLogin()" class="w-full mt-8 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-3.5 rounded-xl shadow-[0_10px_20px_-10px_rgba(16,185,129,0.5)] transition-all active:scale-95 flex items-center justify-center gap-2">
+                Buka Brankas <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= SCREEN: DASHBOARD ================= -->
+    <div id="screen-dashboard" class="hidden min-h-screen flex flex-col pb-10">
+        <header class="bg-slate-800/90 backdrop-blur-lg sticky top-0 z-10 border-b border-slate-700/50 px-4 sm:px-6 py-4 flex justify-between items-center shadow-lg">
+            <div class="flex items-center gap-3">
+                <div class="bg-emerald-500/10 p-2 rounded-lg relative">
+                    <i data-lucide="archive" class="w-7 h-7 text-emerald-400"></i>
+                    <div id="sync-indicator" class="hidden absolute -top-1 -right-1 w-3 h-3 bg-blue-500 rounded-full border-2 border-slate-800 animate-pulse"></div>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight text-white tracking-wide">BRANKAS GURU</h1>
+                    <p id="display-teacher-name" class="text-xs text-slate-400 font-medium"></p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-900/50 p-1 rounded-full border border-slate-700/50">
+                <button onclick="cycleViewMode()" class="p-2 rounded-full hover:bg-slate-700 text-slate-400 hover:text-emerald-400 transition-all" title="Ubah Tampilan">
+                    <i id="icon-view-mode" data-lucide="layout-grid" class="w-5 h-5"></i>
+                </button>
+                <div class="w-[1px] h-5 bg-slate-700"></div>
+                <button onclick="switchScreen('screen-settings')" class="p-2 rounded-full hover:bg-slate-700 text-slate-400 hover:text-white transition-all">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </header>
+
+        <main class="flex-1 p-4 sm:p-6 w-full max-w-5xl mx-auto mt-2">
+            <div id="vault-container"></div>
+        </main>
+    </div>
+
+    <!-- ================= SCREEN: SETTINGS ================= -->
+    <div id="screen-settings" class="hidden min-h-screen bg-slate-900 pb-20">
+        <header class="bg-slate-800/90 backdrop-blur-lg border-b border-slate-700/50 px-4 py-4 flex items-center sticky top-0 z-10">
+            <button onclick="switchScreen('screen-dashboard')" class="p-2 mr-3 bg-slate-900 rounded-full hover:bg-slate-700 transition-colors border border-slate-700/50">
+                <i data-lucide="arrow-left" class="w-5 h-5 text-slate-300"></i>
+            </button>
+            <h2 class="font-bold text-lg text-white">Pengaturan</h2>
+        </header>
+
+        <div class="p-4 sm:p-6 max-w-2xl mx-auto space-y-6">
+            <!-- Profil -->
+            <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700/50 space-y-5 shadow-lg">
+                <h3 class="text-xs font-bold text-emerald-400 uppercase tracking-widest flex items-center gap-2">
+                    <i data-lucide="user" class="w-4 h-4"></i> Profil & Keamanan
+                </h3>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1.5">Nama Pemilik</label>
+                    <input type="text" id="setting-name" class="w-full bg-slate-900/50 border border-slate-600 rounded-xl py-2.5 px-4 text-white focus:outline-none focus:border-emerald-500 transition-colors">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1.5">Ubah PIN Login</label>
+                    <input type="text" id="setting-password" class="w-full bg-slate-900/50 border border-slate-600 rounded-xl py-2.5 px-4 text-white focus:outline-none focus:border-emerald-500 transition-colors">
+                </div>
+                <button onclick="saveProfile()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-semibold py-2.5 rounded-xl transition-colors">
+                    Simpan Perubahan
+                </button>
+            </div>
+
+            <!-- Kelola -->
+            <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700/50 shadow-lg">
+                <div class="flex justify-between items-center mb-5">
+                    <h3 class="text-xs font-bold text-emerald-400 uppercase tracking-widest flex items-center gap-2">
+                        <i data-lucide="layers" class="w-4 h-4"></i> Kelola Berkas
+                    </h3>
+                    <button onclick="openVaultModal()" class="bg-emerald-600/20 text-emerald-400 hover:bg-emerald-500 hover:text-white text-sm py-1.5 px-3.5 rounded-lg flex items-center gap-1.5 font-medium transition-all border border-emerald-500/30 hover:border-emerald-500">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Tambah
+                    </button>
+                </div>
+                <div id="settings-vault-list" class="space-y-3"></div>
+            </div>
+            
+            <div class="pt-6">
+               <button onclick="handleLogout()" class="bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white w-full py-3 rounded-xl flex items-center justify-center gap-2 font-bold transition-all border border-rose-500/20 hover:border-rose-500">
+                   <i data-lucide="lock" class="w-5 h-5"></i> Kunci Brankas
+               </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODALS (VAULT & CONFIRM) ================= -->
+    <div id="modal-vault" class="hidden fixed inset-0 bg-slate-900/95 backdrop-blur-md z-50 flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+        <div class="bg-slate-800 rounded-3xl border border-slate-700 w-full max-w-md shadow-2xl flex flex-col max-h-[90vh] transform scale-95 transition-transform duration-300" id="modal-vault-content">
+            <div class="p-5 border-b border-slate-700/50 flex justify-between items-center bg-slate-800/50 rounded-t-3xl">
+                <h3 id="modal-vault-title" class="font-bold text-lg text-white">Tambah Berkas</h3>
+                <button onclick="closeVaultModal()" class="bg-slate-900 p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-slate-700 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="p-5 overflow-y-auto space-y-5 flex-1 custom-scrollbar">
+                <input type="hidden" id="vault-id">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Nama Berkas</label>
+                        <input type="text" id="vault-name" placeholder="Misal: RPP Semester 1" class="w-full bg-slate-900/80 border border-slate-600 rounded-xl py-2.5 px-4 text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">Tautan (URL Link)</label>
+                        <input type="url" id="vault-url" placeholder="https://..." class="w-full bg-slate-900/80 border border-slate-600 rounded-xl py-2.5 px-4 text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-3 flex justify-between items-end">
+                        <span>Pilih Ikon</span>
+                        <span class="text-[10px] bg-slate-700 px-2 py-0.5 rounded text-slate-300">Geser untuk melihat ikon</span>
+                    </label>
+                    <div id="icon-picker-container" class="space-y-4"></div>
+                </div>
+            </div>
+
+            <div class="p-5 border-t border-slate-700/50 bg-slate-800/50 rounded-b-3xl">
+                <button onclick="saveVault()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl shadow-lg transition-all active:scale-95">Simpan Berkas</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-confirm" class="hidden fixed inset-0 bg-slate-900/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 rounded-3xl border border-slate-700 w-full max-w-xs p-6 text-center shadow-2xl">
+            <div class="w-16 h-16 bg-rose-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-rose-500/20">
+                <i data-lucide="trash-2" class="w-8 h-8 text-rose-500"></i>
+            </div>
+            <h3 class="font-bold text-lg text-white mb-2">Hapus Berkas?</h3>
+            <p class="text-slate-400 text-sm mb-6">Pintasan ini akan dihapus dari brankas.</p>
+            <div class="flex gap-3">
+                <button onclick="closeConfirmModal()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-semibold py-2.5 rounded-xl transition-colors">Batal</button>
+                <button id="btn-confirm-delete" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-semibold py-2.5 rounded-xl shadow-[0_4px_10px_rgba(225,29,72,0.3)] transition-colors">Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= CONFIGURATION =================
+        const scriptURL = "https://script.google.com/macros/s/AKfycby0N0xYn1j-HCFJu8Bg7XlfENn0mYzzQ2lJToCqfgLDc2eBgLzQSzWkhs0gv7bXt2gr7A/exec"; // Tempel URL Web App dari Google App Script di sini
+
+        let state = {
+            password: '123',
+            teacherName: 'Nama Guru',
+            viewMode: 'grid',
+            vaults: [
+                { id: 1, name: 'Jurnal Kelas', url: 'https://docs.google.com', icon: 'book-open' },
+                { id: 2, name: 'Perangkat Ajar', url: 'https://drive.google.com', icon: 'folder-open' },
+                { id: 3, name: 'Daftar Nilai', url: 'https://sheets.google.com', icon: 'file-spreadsheet' },
+                { id: 4, name: 'Modul Projek', url: 'https://google.com', icon: 'briefcase' }
+            ]
+        };
+
+        const ICON_CATEGORIES = {
+            "Dokumen & Berkas": ['folder', 'folder-open', 'file-text', 'file-spreadsheet', 'book', 'book-open', 'archive'],
+            "Pendidikan": ['graduation-cap', 'school', 'pen-tool', 'calculator', 'award', 'globe'],
+            "Tugas & Jadwal": ['calendar', 'clock', 'check-square', 'list-todo', 'bell'],
+            "Media & Web": ['image', 'video', 'monitor', 'laptop', 'link', 'cloud'],
+            "Lainnya": ['users', 'user', 'briefcase', 'star', 'mail', 'settings']
+        };
+
+        let selectedIcon = 'folder';
+        let deleteTargetId = null;
+        let isSyncing = false;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromLocalStorage();
+            if (scriptURL) fetchDataFromCloud();
+            lucide.createIcons();
+            document.getElementById('input-password').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') handleLogin();
+            });
+        });
+
+        // ================= CLOUD SYNC =================
+        async function fetchDataFromCloud() {
+            if (!scriptURL) return;
+            setSyncing(true);
+            try {
+                const response = await fetch(scriptURL + "?action=read");
+                const data = await response.json();
+                if (data && data.vaults) {
+                    state = data;
+                    saveToLocalStorage();
+                    renderDashboard();
+                    renderSettings();
+                }
+            } catch (error) { console.error('Cloud load failed', error); }
+            finally { setSyncing(false); }
+        }
+
+        async function syncToCloud() {
+            saveToLocalStorage();
+            if (!scriptURL) return;
+            setSyncing(true);
+            try {
+                await fetch(scriptURL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(state)
+                });
+            } catch (error) { console.error('Cloud sync failed', error); }
+            finally { setSyncing(false); }
+        }
+
+        function setSyncing(status) {
+            isSyncing = status;
+            const indicator = document.getElementById('sync-indicator');
+            if (status) indicator.classList.remove('hidden');
+            else indicator.classList.add('hidden');
+        }
+
+        function saveToLocalStorage() { localStorage.setItem('brankas_guru_state', JSON.stringify(state)); }
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('brankas_guru_state');
+            if (saved) state = JSON.parse(saved);
+        }
+
+        // ================= UI FUNCTIONS =================
+        function switchScreen(screenId) {
+            ['screen-login', 'screen-dashboard', 'screen-settings'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            document.getElementById(screenId).classList.remove('hidden');
+            if (screenId === 'screen-dashboard') renderDashboard();
+            if (screenId === 'screen-settings') renderSettings();
+            lucide.createIcons();
+        }
+
+        function handleLogin() {
+            const input = document.getElementById('input-password').value;
+            if (input === state.password) {
+                document.getElementById('login-error').classList.add('hidden');
+                document.getElementById('input-password').value = ''; 
+                switchScreen('screen-dashboard');
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        function handleLogout() { switchScreen('screen-login'); }
+
+        function renderDashboard() {
+            document.getElementById('display-teacher-name').innerText = state.teacherName;
+            const container = document.getElementById('vault-container');
+            const iconView = document.getElementById('icon-view-mode');
+            container.innerHTML = '';
+            
+            container.className = ''; 
+            if (state.viewMode === 'grid') {
+                container.classList.add('grid', 'grid-cols-3', 'sm:grid-cols-4', 'md:grid-cols-5', 'gap-3');
+                iconView.setAttribute('data-lucide', 'layout-grid');
+            } else if (state.viewMode === 'large') {
+                container.classList.add('grid', 'grid-cols-2', 'sm:grid-cols-3', 'gap-4');
+                iconView.setAttribute('data-lucide', 'grid');
+            } else {
+                container.classList.add('flex', 'flex-col', 'gap-3');
+                iconView.setAttribute('data-lucide', 'list');
+            }
+
+            state.vaults.forEach(vault => {
+                const card = document.createElement('div');
+                card.onclick = () => window.open(vault.url, '_blank');
+                card.className = 'cursor-pointer transition-all active:scale-95 group shadow-sm bg-slate-800/80 backdrop-blur-sm border border-slate-700/50 hover:border-emerald-500/50 rounded-2xl';
+                
+                if (state.viewMode === 'grid') {
+                    card.classList.add('p-3', 'flex', 'flex-col', 'items-center', 'text-center', 'gap-2', 'h-28');
+                    card.innerHTML = `<div class="bg-slate-900 p-2.5 rounded-xl border border-slate-700/50"><i data-lucide="${vault.icon}" class="w-6 h-6 text-emerald-400"></i></div><span class="text-[11px] font-semibold text-slate-300 group-hover:text-white line-clamp-2">${vault.name}</span>`;
+                } else if (state.viewMode === 'large') {
+                    card.classList.add('p-5', 'flex', 'flex-col', 'items-center', 'text-center', 'gap-4', 'h-40', 'rounded-3xl');
+                    card.innerHTML = `<div class="bg-slate-900 p-4 rounded-2xl border border-slate-700/50"><i data-lucide="${vault.icon}" class="w-10 h-10 text-emerald-400"></i></div><span class="text-sm font-bold text-slate-200 group-hover:text-white line-clamp-2">${vault.name}</span>`;
+                } else {
+                    card.classList.add('p-3', 'flex', 'items-center', 'gap-4');
+                    card.innerHTML = `<div class="bg-slate-900 p-2.5 rounded-xl border border-slate-700/50"><i data-lucide="${vault.icon}" class="w-6 h-6 text-emerald-400"></i></div><div class="flex-1 truncate"><h3 class="text-sm font-bold text-slate-200 group-hover:text-white truncate">${vault.name}</h3><p class="text-[10px] text-slate-500 truncate">${vault.url}</p></div>`;
+                }
+                container.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function renderSettings() {
+            document.getElementById('setting-name').value = state.teacherName;
+            document.getElementById('setting-password').value = state.password;
+            const list = document.getElementById('settings-vault-list');
+            list.innerHTML = '';
+            state.vaults.forEach(vault => {
+                const item = document.createElement('div');
+                item.className = 'flex items-center justify-between bg-slate-900/80 border border-slate-700/50 p-3 rounded-xl';
+                item.innerHTML = `<div class="flex items-center gap-3 truncate"><i data-lucide="${vault.icon}" class="w-4 h-4 text-emerald-400"></i><span class="text-sm text-white truncate">${vault.name}</span></div><div class="flex gap-1"><button onclick="openVaultModal(${vault.id})" class="p-2 text-slate-400 hover:text-emerald-400"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button><button onclick="promptDelete(${vault.id})" class="p-2 text-slate-400 hover:text-rose-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div>`;
+                list.appendChild(item);
+            });
+            lucide.createIcons();
+        }
+
+        function cycleViewMode() {
+            if (state.viewMode === 'grid') state.viewMode = 'large';
+            else if (state.viewMode === 'large') state.viewMode = 'list';
+            else state.viewMode = 'grid';
+            saveToLocalStorage();
+            renderDashboard();
+        }
+
+        function saveProfile() {
+            state.teacherName = document.getElementById('setting-name').value.trim();
+            state.password = document.getElementById('setting-password').value.trim();
+            syncToCloud();
+            showToast('Profil disimpan', 'success');
+        }
+
+        function openVaultModal(id = null) {
+            const modal = document.getElementById('modal-vault');
+            if (id) {
+                const v = state.vaults.find(v => v.id === id);
+                document.getElementById('vault-id').value = v.id;
+                document.getElementById('vault-name').value = v.name;
+                document.getElementById('vault-url').value = v.url;
+                selectedIcon = v.icon;
+                document.getElementById('modal-vault-title').innerText = 'Edit Berkas';
+            } else {
+                document.getElementById('vault-id').value = '';
+                document.getElementById('vault-name').value = '';
+                document.getElementById('vault-url').value = '';
+                selectedIcon = 'folder';
+                document.getElementById('modal-vault-title').innerText = 'Tambah Berkas';
+            }
+            renderIconPicker();
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.classList.remove('opacity-0'), 10);
+        }
+
+        function closeVaultModal() {
+            document.getElementById('modal-vault').classList.add('opacity-0');
+            setTimeout(() => document.getElementById('modal-vault').classList.add('hidden'), 300);
+        }
+
+        function renderIconPicker() {
+            const container = document.getElementById('icon-picker-container');
+            container.innerHTML = '';
+            for (const [cat, icons] of Object.entries(ICON_CATEGORIES)) {
+                const div = document.createElement('div');
+                div.innerHTML = `<h4 class="text-[9px] font-bold text-slate-500 uppercase mb-2 ml-1">${cat}</h4><div class="flex gap-2 overflow-x-auto pb-2 custom-scrollbar"></div>`;
+                const row = div.querySelector('div');
+                icons.forEach(ico => {
+                    const btn = document.createElement('button');
+                    btn.className = `p-2.5 rounded-lg border shrink-0 ${ico === selectedIcon ? 'bg-emerald-500/20 border-emerald-500 text-emerald-400' : 'bg-slate-900 border-slate-700 text-slate-500'}`;
+                    btn.innerHTML = `<i data-lucide="${ico}" class="w-5 h-5"></i>`;
+                    btn.onclick = () => { selectedIcon = ico; renderIconPicker(); };
+                    row.appendChild(btn);
+                });
+                container.appendChild(div);
+            }
+            lucide.createIcons();
+        }
+
+        function saveVault() {
+            const id = document.getElementById('vault-id').value;
+            const name = document.getElementById('vault-name').value.trim();
+            let url = document.getElementById('vault-url').value.trim();
+            if (!name || !url) return showToast('Lengkapi data!', 'error');
+            if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+            if (id) {
+                const idx = state.vaults.findIndex(v => v.id == id);
+                state.vaults[idx] = { id: parseInt(id), name, url, icon: selectedIcon };
+            } else {
+                const newId = Date.now();
+                state.vaults.push({ id: newId, name, url, icon: selectedIcon });
+            }
+            syncToCloud(); closeVaultModal(); renderSettings(); renderDashboard();
+        }
+
+        function promptDelete(id) {
+            deleteTargetId = id;
+            document.getElementById('modal-confirm').classList.remove('hidden');
+            document.getElementById('btn-confirm-delete').onclick = () => {
+                state.vaults = state.vaults.filter(v => v.id !== deleteTargetId);
+                syncToCloud(); closeConfirmModal(); renderSettings(); renderDashboard();
+            };
+        }
+        function closeConfirmModal() { document.getElementById('modal-confirm').classList.add('hidden'); }
+
+        function showToast(msg, type) {
+            const t = document.createElement('div');
+            t.className = `px-5 py-2.5 rounded-2xl text-xs font-bold text-white shadow-xl animate-bounce ${type === 'success' ? 'bg-emerald-600' : 'bg-rose-600'}`;
+            t.innerText = msg;
+            document.getElementById('toast-container').appendChild(t);
+            setTimeout(() => t.remove(), 2500);
+        }
+    </script>
+</body>
+</html>
